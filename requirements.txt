@@ -1,0 +1,4 @@
+# Runtime + development dependencies. Prefer: pip install -e ".[dev,plots]"
+numpy>=1.24
+matplotlib>=3.7
+pytest>=7
