@@ -1,7 +1,7 @@
 
 import numpy as np
 import pytest
-from neural_network.losses import MeanSquaredError, BinaryCrossEntropy
+from neural_network.loss import MeanSquaredError, BinaryCrossEntropy
 
 
 def test_mse_forward_backward():

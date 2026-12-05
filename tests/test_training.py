@@ -5,6 +5,7 @@ from neural_network.layers import Dense
 from neural_network.activations import ReLU, Sigmoid
 from neural_network.sequential import Sequential
 from neural_network.optimizers import Adam
+from neural_network.loss import MeanSquaredError
 from neural_network.training import (
     train_neural_network,
     evaluate_neural_network
@@ -70,15 +71,33 @@ def test_evaluation_does_not_update_parameters():
 
     params_before = [
         param.copy()
-        for param in model.get_params_and_grads()[0]
+        for layer in model.layers
+        if isinstance(layer, Dense)
+        for param in (layer.weights, layer.biases)
     ]
 
     evaluate_neural_network(model, X, y)
 
-    params_after = model.get_params_and_grads()[0]
+    params_after = [
+        param
+        for layer in model.layers
+        if isinstance(layer, Dense)
+        for param in (layer.weights, layer.biases)
+    ]
 
     for before, after in zip(params_before, params_after):
         np.testing.assert_array_equal(before, after)
+
+
+def test_evaluate_neural_network_uses_supplied_loss():
+    model = create_model()
+    X, y = create_dataset()
+    predictions = model.forward(X)
+    expected_loss = MeanSquaredError().forward(y, predictions)
+
+    loss = evaluate_neural_network(model, X, y, MeanSquaredError())
+
+    assert loss == pytest.approx(expected_loss)
         
         
         
@@ -115,7 +134,9 @@ def test_training_updates_parameters():
 
     params_before = [
         param.copy()
-        for param in model.get_params_and_grads()[0]
+        for layer in model.layers
+        if isinstance(layer, Dense)
+        for param in (layer.weights, layer.biases)
     ]
 
     optimizer = Adam(learning_rate=0.01)
@@ -129,9 +150,42 @@ def test_training_updates_parameters():
         batch_size=4
     )
 
-    params_after = model.get_params_and_grads()[0]
+    params_after = [
+        param
+        for layer in model.layers
+        if isinstance(layer, Dense)
+        for param in (layer.weights, layer.biases)
+    ]
 
     assert any(
         not np.array_equal(before, after)
         for before, after in zip(params_before, params_after)
     )
+
+
+def test_training_processes_partial_final_batch():
+    class CountingAdam(Adam):
+        def __init__(self, learning_rate):
+            super().__init__(learning_rate=learning_rate)
+            self.update_count = 0
+
+        def update(self, params, grads):
+            self.update_count += 1
+            super().update(params, grads)
+
+    model = create_model()
+    X, y = create_dataset()
+    X, y = X[:5], y[:5]
+    optimizer = CountingAdam(learning_rate=0.01)
+    epochs = 3
+    batch_size = 2
+
+    _, train_history, val_history = train_neural_network(
+        model, X, y, X, y, optimizer, epochs=epochs, batch_size=batch_size
+    )
+
+    batches_per_epoch = (len(X) + batch_size - 1) // batch_size
+    assert optimizer.update_count == epochs * batches_per_epoch
+    assert len(train_history) == len(val_history) == epochs
+    assert np.all(np.isfinite(train_history))
+    assert np.all(np.isfinite(val_history))

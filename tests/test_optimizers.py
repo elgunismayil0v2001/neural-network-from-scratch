@@ -43,7 +43,7 @@ def test_momentum_update():
     optimizer = Momentum(learning_rate=learning_rate, momentum=momentum)
 
     # Store original parameters for comparison
-    original_params = params.copy()
+    original_params = [param.copy() for param in params]
 
     # Update parameters using the optimizer
     optimizer.update(params, grads)
@@ -51,7 +51,7 @@ def test_momentum_update():
     # Check if parameters have been updated correctly
     for i in range(len(params)):
         expected_value = original_params[i] - learning_rate * grads[i]
-        assert abs(params[i] - expected_value) < 1e-6, f"Parameter {i} not updated correctly."
+        np.testing.assert_allclose(params[i], expected_value, atol=1e-6)
 
 
 def test_momentum_invalid_parameters():
@@ -118,15 +118,17 @@ def test_rmsprop_update():
     optimizer = RMSProp(learning_rate=learning_rate, beta=beta)
 
     # Store original parameters for comparison
-    original_params = params.copy()
+    original_params = [param.copy() for param in params]
 
     # Update parameters using the optimizer
     optimizer.update(params, grads)
 
     # Check if parameters have been updated correctly
     for i in range(len(params)):
-        expected_value = original_params[i] - learning_rate * grads[i]
-        assert abs(params[i] - expected_value) < 1e-6, f"Parameter {i} not updated correctly."
+        expected_value = original_params[i] - learning_rate * grads[i] / (
+            np.sqrt((1 - beta) * grads[i] ** 2) + optimizer.epsilon
+        )
+        np.testing.assert_allclose(params[i], expected_value, atol=1e-6)
 
 
 
@@ -186,10 +188,12 @@ def test_adam_update():
     # Update parameters using the optimizer
     optimizer.update(params, grads)
 
-    # Check if parameters have been updated correctly
+    # Adam's bias-corrected first update scales each gradient by its magnitude.
     for i in range(len(params)):
-        expected_value = original_params[i] - learning_rate * grads[i]
-        assert abs(params[i] - expected_value) < 1e-6, f"Parameter {i} not updated correctly."
+        expected_value = original_params[i] - learning_rate * grads[i] / (
+            abs(grads[i]) + optimizer.epsilon
+        )
+        np.testing.assert_allclose(params[i], expected_value, atol=1e-9)
 
 
 
@@ -206,11 +210,11 @@ def test_adam_update_with_zero_gradients():
     optimizer = Adam(learning_rate=learning_rate, beta1=beta1, beta2=beta2)
 
     # Store original parameters for comparison
-    original_params = params.copy()
+    original_params = [param.copy() for param in params]
 
     # Update parameters using the optimizer
     optimizer.update(params, grads)
 
     # Check if parameters remain unchanged when gradients are zero
     for i in range(len(params)):
-        assert abs(params[i] - original_params[i]) < 1e-6, f"Parameter {i} should not change with zero gradients."
+        np.testing.assert_allclose(params[i], original_params[i], atol=1e-6)

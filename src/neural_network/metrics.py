@@ -107,6 +107,18 @@ def f1_score(y_true, y_pred):
     return 2 * (prec * rec) / (prec + rec)
 
 
+def classification_report(y_true, y_pred):
+    """Return the binary classification metrics in a named dictionary."""
+    y_true, y_pred = _validate_inputs(y_true, y_pred)
+    return {
+        "accuracy": accuracy(y_true, y_pred),
+        "precision": precision(y_true, y_pred),
+        "recall": recall(y_true, y_pred),
+        "f1": f1_score(y_true, y_pred),
+        "support": int(y_true.size),
+    }
+
+
 def _validate_inputs(y_true, y_pred):
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
