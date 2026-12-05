@@ -57,6 +57,9 @@ to reproduce initialization and batch ordering. `Dropout(rate, seed=...)` can
 be placed between hidden layers; it is active in training mode and becomes an
 identity during evaluation.
 
+`make_two_moons(n_samples, noise, seed)` creates a reproducible, noisy,
+two-feature binary dataset without requiring scikit-learn.
+
 ## Architecture and mathematics
 
 For a batch matrix $A$, a dense layer computes
@@ -186,11 +189,39 @@ not portable performance claims.
 Experiment values depend on the saved seeds and the NumPy/BLAS environment;
 use the script to regenerate the JSON and plots after code changes.
 
+### Two-moons benchmark
+
+Run a second benchmark on the nonlinear two-moons dataset:
+
+```bash
+python examples/run_two_moons_experiment.py
+```
+
+It compares three hidden-layer layouts, selects the best validation loss, and
+writes test metrics, model parameters, and diagnostic plots. The saved run
+achieved 98.9% test accuracy with noise 0.18 and seed 2026. Use `--smoke` to
+run the same code path with a tiny dataset and one short training run.
+
+GitHub Actions runs the test suite on Python 3.10 through 3.13 and smoke-tests
+the two-moons example on each version in
+[.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+The current two-moons run is saved in
+[results/two_moons_results.json](results/two_moons_results.json), with model
+parameters in `results/two_moons_model.npz`:
+
+![Two-moons training and validation loss](results/two_moons_loss_curves.png)
+
+![Two-moons confusion matrix](results/two_moons_confusion_matrix.png)
+
+![Two-moons decision boundary](results/two_moons_decision_boundary.png)
+
 ## Project layout
 
 ```text
 src/neural_network/   NumPy layers, losses, optimizers, training, evaluation
 tests/                Unit, integration, visualization, and end-to-end tests
-examples/             Runnable experiment matrix and config example
-results/              Saved JSON results and portfolio plots
+examples/             Runnable experiment matrices and config example
+results/              Saved JSON results, model parameters, and portfolio plots
+.github/workflows/    Test and example smoke-test CI
 ```
